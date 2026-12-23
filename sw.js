@@ -1,5 +1,5 @@
 // Sổ tay hồi sức cấp cứu – đọc offline
-const CACHE = 'sotay-hoisuc-v7';
+const CACHE = 'sotay-hoisuc-v8';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const OCR = 'sotay-ocr-1';   // bộ đọc chữ trong ảnh, giữ qua các bản cập nhật
 self.addEventListener('install', e => {
