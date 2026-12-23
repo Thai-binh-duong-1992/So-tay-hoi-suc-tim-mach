@@ -1839,8 +1839,10 @@ const L=[
 ['la',/lac(?:tate?|tat)?\b/i],
 ['al',/alb(?:umin)?\b/i],
 ['na',/(?:^|[^A-Za-z])c?\s?N[aA]\s?(?:[+*⁺]|\b)/],
-['cl',/(?:^|[^A-Za-z])[cC]?\s?C\s?[lI1|]\s?(?:[-–—~⁻]|(?=\s|$))|(?:^|[^A-Za-z])c[cC][lI1|]\s?[-–—~⁻]?/],
+['cl',/(?:^|[^A-Za-z])[cC]?\s?C\s?[lLI1|]\s?(?:[-–—~⁻]|(?=\s|$))|(?:^|[^A-Za-z])c[cC][lI1|]\s?[-–—~⁻]?/],
 ['k',/(?:^|[^A-Za-z])(?:c?K\s?(?:[+*⁺]|(?=\s|$))|CK\s?[+⁺])/]];
+// Phiếu xét nghiệm trong nước ghi đuôi KM (khí máu): Na_KM, K-KM, CL_KM, Lac_KM. Bỏ đuôi, kể cả khi gạch nối bị đọc sai hoặc mất
+const KM=/((?:^|[^A-Za-z])(?:N[aA]|K|C[lLI1|]|lact?(?:at|ate)?|p\s?H|p\s?a?\s?[CG]?\s?[O0oQ]\s?[2zZ₂?]|H\s?[CG]\s?[O0oQ]\s?[3₃8sS]?|alb(?:umin)?|F[iIl1|]?[O0oQ][2zZ₂]?)\s?[+*⁺⁻-]{0,2})\s?[_\-–—~.=:,']{0,3}\s?[KkX]\s?(?:M|m|IVI|rn)(?![A-Za-z])/gi;
 const pn=s=>parseFloat(String(s).replace(',','.'));
 const rd=(x,n)=>+x.toFixed(n);
 // Đổi đơn vị, sửa mất dấu thập phân; luôn kèm ghi chú để người dùng soát
@@ -1862,7 +1864,8 @@ function norm(k,raw,line){
 function parse(text){
  const out={};
  String(text||'').split(/\r?\n/).forEach(line=>{
-  const s=line.replace(/[“”"]/g,'').replace(/\s+/g,' ').trim();if(!s)return;
+  let s=line.replace(/[“”"]/g,'').replace(/\s+/g,' ').trim();if(!s)return;
+  s=s.replace(KM,(x,a)=>a.replace(/[-⁻]+$/,'')+' ');
   if(SKIP.some(r=>r.test(s)))return;
   let hits=[];
   for(const [k,r] of L){const x=r.exec(s);if(x)hits.push({k,i:x.index,e:x.index+x[0].length});}
@@ -2195,10 +2198,10 @@ bx.addEventListener('pointermove',e=>{if(!dr)return;const dx=(e.clientX-dr.x)/dr
  box={x:l,y:t,w:r-l,h:d-t};place();});
 ['pointerup','pointercancel'].forEach(v=>bx.addEventListener(v,()=>{dr=null;}));
 // xử lý ảnh trước khi đọc: xám, giãn tương phản; lọc nền theo vùng để bỏ bóng đổ, hai mức khác nhau
-function prep(c,mode){const k=cl((mode?1700:2200)/c.width,.5,3),o=mk(c.width*k,c.height*k),x=o.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);const w=o.width,h=o.height,d=x.getImageData(0,0,w,h),p=d.data,G=new Uint8Array(w*h);
+function prep(c,mode){const k=cl((mode?2500:2200)/c.width,.5,3),o=mk(c.width*k,c.height*k),x=o.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);const w=o.width,h=o.height,d=x.getImageData(0,0,w,h),p=d.data,G=new Uint8Array(w*h);
  for(let i=0,j=0;j<G.length;i+=4,j++)G[j]=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;
  const S=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let s=0;for(let q=0;q<w;q++){s+=G[y*w+q];S[(y+1)*(w+1)+q+1]=S[y*(w+1)+q+1]+s;}}
- const R=Math.max(12,Math.round(w/(mode?45:18))),lo=mode?.62:.4,sp=mode?.3:.55;
+ const R=Math.max(12,Math.round(w/(mode?30:18))),lo=mode?.5:.4,sp=mode?.4:.55;
  for(let y=0;y<h;y++){const a=Math.max(0,y-R),b=Math.min(h,y+R+1);for(let q=0;q<w;q++){const l=Math.max(0,q-R),r=Math.min(w,q+R+1),mean=(S[b*(w+1)+r]-S[a*(w+1)+r]-S[b*(w+1)+l]+S[a*(w+1)+l])/((b-a)*(r-l)),j=y*w+q,v=cl(255*(G[j]/mean-lo)/sp,0,255);p[j*4]=p[j*4+1]=p[j*4+2]=v;}}
  x.putImageData(d,0,0);return o;}
 let eng=null;
